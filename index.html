@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1280"> 
+    <title>Calculation Packing</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * { font-family: 'Aparajita', 'Arial Narrow', serif !important; box-sizing: border-box; }
+        body { font-size: 14px; background-color: #f4f6f9; padding: 10px; color: #2c3e50; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        .container { max-width: 1250px; margin: auto; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header-wrapper { text-align: left; margin-bottom: 15px; border-bottom: 2.5px solid #1a5276; padding-bottom: 10px; }
+        .main-header { font-size: 28px; font-weight: bold; color: #1a5276; margin: 0; }
+        .sub-header { font-size: 16px; font-weight: bold; color: #5499c7; margin: 3px 0 0 0; }
+
+        .section-title { font-weight: bold; background: #d6eaf8; padding: 5px 10px; margin-top: 12px; border-left: 6px solid #1a5276; font-size: 15px; color: #1a5276; border-radius: 2px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .grid-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin-bottom: 10px; }
+        input, select { width: 100%; padding: 8px 2px; border: 1px solid #aed6f1; text-align: center; font-size: 15px; font-weight: bold; border-radius: 4px; background: white; }
+        
+        input.locked { background-color: #f0f3f4 !important; color: #7f8c8d; cursor: not-allowed; border: 1px solid #d5dbdb; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: flex-start; z-index: 1000; overflow-y: auto; padding: 10px 0; display: none; }
+        .modal-box { background: white; width: 99%; max-width: 1350px; border-radius: 4px; padding: 15px; position: relative; margin-top: 5px; }
+        
+        .sub-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 2000; }
+        .sub-modal-box { background: white; width: 90%; max-width: 1000px; padding: 20px; border-radius: 6px; box-shadow: 0 5px 25px rgba(0,0,0,0.3); border-top: 5px solid #1a5276; }
+
+        #captureArea { width: 100%; padding: 15px; background: white; border: 1.5px solid #1a5276; }
+        .summary-header-flex { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 15px; margin-bottom: 8px; gap: 10px; }
+        
+        .info-container { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; flex: 1; align-items: center; }
+        .info-box { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+        .info-box label { font-weight: bold; color: #1a5276; font-size: 13px; width: 85px; text-align: right; }
+        .info-box span { font-weight: bold; color: #1a5276; }
+        .info-box input, .info-box select { width: 120px; height: 28px; border: 1.2px solid #1a5276 !important; padding: 0 5px; font-size: 13px; border-radius: 3px; font-weight: bold; }
+
+        .right-stat-table { border-collapse: collapse; width: 380px; border: 1.5px solid #1a5276; }
+        .right-stat-table th { background: #1a5276; color: white; padding: 3px; font-size: 12px; border: 1px solid #fff; }
+        .right-stat-table td { border: 1px solid #1a5276; padding: 2px; font-weight: bold; font-size: 13px; text-align: center; }
+
+        .main-summary-table { width: 100%; border-collapse: collapse; margin-top: 5px; border: 2.1px solid #1a5276; }
+        .main-summary-table th { background: #1a5276; color: white; padding: 5px 1px; font-size: 14px; border: 1px solid #fff; }
+        .main-summary-table td { border: 1px solid #7f8c8d; text-align: center; font-size: 14px; font-weight: bold; padding: 2px 1px; }
+
+        .zero-alert { color: red !important; border: 1px solid red !important; }
+
+        /* --- Updated Professional Packing List PDF Dimensions & Layout --- */
+        #packingArea { 
+            display: none; 
+            width: 790px; 
+            background: #ffffff !important; 
+            padding: 0; 
+            color: #000000 !important; 
+            margin: 0 auto; 
+            -webkit-font-smoothing: antialiased; 
+            -moz-osx-font-smoothing: grayscale; 
+            text-rendering: optimizeLegibility; 
+        }
+        #packingArea * { box-sizing: border-box !important; }
+        .pl-content-box { padding: 4px; margin-top: 0 !important; position: relative; background: #ffffff !important; width: 100%; overflow: hidden; } 
+        
+        .pl-top-layout { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; width: 100%; }
+        .pl-header-pro { text-align: left; margin: 0; color: #000000 !important; }
+        .pl-header-pro h1 { margin: 0; font-size: 26px; text-transform: uppercase; line-height: 1.1; font-weight: bold; color: #000000 !important; }
+        .pl-header-pro p { margin: 1px 0; font-weight: bold; font-size: 15px; color: #000000 !important; }
+        
+        .pl-top-summary-box { border-collapse: collapse; width: 230px; border: 0.8px solid #000000 !important; background: #ffffff !important; table-layout: fixed; }
+        .pl-top-summary-box th { border: 0.8px solid #000000 !important; padding: 1px 3px !important; font-size: 14px; font-weight: bold; text-align: center; background: #ffffff !important; color: #000000 !important; height: 14px !important; line-height: 14px !important; }
+        .pl-top-summary-box tr, .pl-top-summary-box td { border: 0.8px solid #000000 !important; padding: 1px 3px !important; font-size: 13.5px; font-weight: bold; text-align: center; color: #000000 !important; height: 14px !important; line-height: 14px !important; max-height: 14px !important; overflow: hidden; }
+
+        .pl-info-grid-new { width: 100%; margin-bottom: 8px; border: 0.8px solid #000000 !important; padding: 6px 10px; display: flex; justify-content: space-between; background: #ffffff !important; }
+        .pl-info-table { border-collapse: collapse; width: 49%; }
+        .pl-info-table tr, .pl-info-table td { font-size: 15px; font-weight: bold; padding: 0px 0px !important; border: none !important; color: #000000 !important; height: 18px !important; line-height: 18px !important; white-space: nowrap; }
+        .pl-label { width: 100px; text-align: right; padding-right: 6px !important; color: #000000 !important; display: inline-block; }
+        .pl-value { display: inline-block; white-space: nowrap; }
+
+        .pl-table-wrapper { width: 100%; max-width: 100%; overflow: hidden; border: 0.8px solid #000000 !important; }
+        .pl-table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #ffffff !important; border: none !important; box-sizing: border-box; }
+        
+        .pl-table tbody tr { height: 21px !important; max-height: 21px !important; }
+        .pl-table tbody td { 
+            border: 0.8px solid #000000 !important; 
+            padding: 1px 2px !important; 
+            text-align: center; 
+            font-weight: bold; 
+            font-size: 13.5px !important; 
+            vertical-align: middle; 
+            color: #000000 !important; 
+            line-height: 17px !important; 
+            height: 21px !important; 
+            max-height: 21px !important; 
+            overflow: hidden; 
+            white-space: nowrap; 
+            text-overflow: clip;
+            box-sizing: border-box;
+        }
+        
+        .pl-table th { background: #1a5276 !important; color: #ffffff !important; font-size: 13px; font-weight: bold !important; padding: 2px 1px !important; border: 0.8px solid #000000 !important; }
+        
+        .col-master { width: 80px !important; max-width: 80px !important; min-width: 80px !important; text-align: center !important; } 
+        .col-range { width: 105px !important; max-width: 105px !important; min-width: 105px !important; } 
+        .col-qty { width: 40px !important; max-width: 40px !important; min-width: 40px !important; } 
+        .col-ratio { width: 60px !important; max-width: 60px !important; min-width: 60px !important; }
+        .col-totqty { width: 75px !important; max-width: 75px !important; min-width: 75px !important; }
+        
+        .pl-table tfoot tr { height: 21px !important; max-height: 21px !important; }
+        .pl-table tfoot td { 
+            padding: 1px 2px !important; 
+            height: 21px !important; 
+            line-height: 19px !important; 
+            color: #000000 !important; 
+            font-weight: 900 !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: clip;
+            box-sizing: border-box;
+            border: 0.8px solid #000000 !important; 
+        }
+
+        .pl-bottom-flex { margin-top: 25px; display: grid; grid-template-columns: 260px 1fr 200px; align-items: end; gap: 20px; padding: 0 5px; page-break-inside: avoid; width: 100%; }
+        
+        .material-summary-table { width: 100%; border-collapse: collapse; border: 0.8px solid #000000 !important; background: #ffffff !important; }
+        .material-summary-table th { background: #1a5276 !important; color: #ffffff !important; border: 0.8px solid #000000 !important; padding: 2px 4px !important; text-align: center; font-weight: bold; font-size: 14px; height: 19px !important; line-height: 19px !important; }
+        .material-summary-table td { border: 0.8px solid #000000 !important; padding: 2px 6px !important; font-size: 13px; font-weight: bold; color: #000000 !important; height: 18px !important; line-height: 18px !important; }
+        .material-summary-table td.mat-name-td { text-align: left; }
+        .material-summary-table td.mat-weight-td { text-align: center; width: 85px; }
+        
+        .sig-container { text-align: center; display: flex; flex-direction: column; align-items: center; }
+        .sig-line { border-top: 0.8px solid #000000 !important; width: 100%; text-align: center; padding-top: 5px; font-weight: bold; font-size: 14px; text-transform: uppercase; color: #000000 !important; }
+
+        .btn-action { height: 40px; padding: 0 25px; font-size: 15px; color: white; margin: 8px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .s-btn { height: 35px; border: none; color: white; padding: 0 15px; cursor: pointer; border-radius: 3px; font-weight: bold; margin-right: 5px; }
+
+        .material-row { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+        .material-row input, .material-row select { height: 32px; border: 1px solid #1a5276; font-size: 13px; }
+        .mat-btn { width: 32px; height: 32px; border: none; border-radius: 3px; color: white; cursor: pointer; font-weight: bold; }
+
+        #loaderOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; }
+        .spinner-box { width: 45px; height: 45px; border: 5px solid #f3f3f3; border-top: 5px solid #1a5276; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .diff-tag { font-size: 11px; font-weight: normal; margin-left: 2px; }
+        .diff-pos { color: #27ae60; }
+        .diff-neg { color: #e74c3c; }
+
+        .hidden-print-element { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="loaderOverlay" data-html2canvas-ignore="true">
+    <div class="spinner-box"></div>
+    <p id="loaderText" style="margin-top: 15px; font-weight: bold; color: #1a5276;">Processing...</p>
+</div>
+
+<div class="container">
+    <div class="header-wrapper">
+        <div class="main-header">Flamingo Fashions Limited</div>
+        <div class="sub-header">Packing List Auto System Generated</div>
+    </div>
+    
+    <div class="section-title">Size Name</div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="text" id="s${i}" oninput="syncSize(${i})" placeholder="Size" class="clearable">`);</script></div>
+
+    <div class="section-title">Order Qty</div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="number" id="qty${i}" class="order-input clearable" placeholder="0">`);</script></div>
+
+    <div class="section-title" onclick="toggleCM()">Size-wise Pcs Input (CM) <i class="fas fa-chevron-up" id="cmChevron"></i></div>
+    <div id="cmWrapper">
+        <script>
+            const CMS_VALS = [38, 35, 30, 25, 20];
+            CMS_VALS.forEach((c, idx) => {
+                document.write(`<div class="section-title" style="background:#eef7fe; font-size:12px;">${c} CM Pcs</div><div class="grid-row">`);
+                for(let i=1; i<=11; i++) document.write(`<input type="number" id="cm${idx}_${i}" oninput="autoSync(${idx}, ${i})" placeholder="0" class="clearable lockable">`);
+                document.write(`</div>`);
+            });
+        </script>
+    </div>
+
+    <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-top: 15px;">
+        <div class="assort-container" style="padding: 10px; background: #fdfefe; border: 1.5px dashed #1a5276; border-radius: 5px; flex: 1; min-width: 400px;">
+            <div style="display: flex; align-items: flex-end; gap: 8px;">
+                <div class="assort-box"><label style="font-size: 12px; font-weight: bold; color: #1a5276;">All Assort Size</label><br><input type="text" id="assortSizeInput" class="clearable" style="width:200px; height:32px; border:1px solid #1a5276;" placeholder="S.M.L.XL"></div>
+                <div class="assort-box"><label style="font-size: 12px; font-weight: bold; color: #1a5276;">Order Assort Qty</label><br><input type="number" id="assortQtyInput" class="clearable" style="width:100px; height:32px; border:1px solid #1a5276;" placeholder="Qty"></div>
+                <button class="s-btn" style="background:#e74c3c; height: 32px;" onclick="triggerAction(resetAssort, 'Resetting Assort...')">Reset Assort</button>
+            </div>
+        </div>
+
+        <div id="materialSection" style="padding: 10px; background: #fdfefe; border: 1.5px dashed #1a5276; border-radius: 5px; flex: 1.5; min-width: 500px;">
+            <div style="font-size: 13px; font-weight: bold; color: #1a5276; margin-bottom: 8px;">Packing Material</div>
+            <div id="materialInputs">
+                <div class="material-row">
+                    <select class="mat-name clearable" style="width: 180px;">
+                        <option value="">Select Material</option>
+                        <option>Poly Bag</option><option>Tissue Paper</option><option>Master Poly</option>
+                        <option>Super Dry</option><option>Carebag/Paperbag</option><option>Assort Banderole</option>
+                    </select>
+                    <input type="text" class="mat-weight clearable" placeholder="Weight" style="width: 100px;" onblur="formatWeight(this)">
+                    <button class="mat-btn" style="background: #27ae60;" onclick="addMaterialRow()">+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">Solid CM Size-wise CM Input</div>
+    <div class="assort-container" style="display: flex; align-items: flex-end; gap: 10px; margin-top: 15px; padding: 10px; background: #fdfefe; border: 1.5px dashed #1a5276; border-radius: 5px; width: fit-content;">
+        <div class="assort-box"><label style="font-size: 12px; font-weight: bold; color: #1a5276;">Piles No</label><br><input type="number" id="fileNoInput" oninput="calculateFileWeights()" class="clearable" style="width: 150px; height: 32px; border: 1px solid #1a5276;" placeholder="Piles No"></div>
+    </div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="text" id="calc_s${i}" class="locked" readonly placeholder="Size">`);</script></div>
+    <div class="grid-row"><script>for(let i=1; i<=11; i++) document.write(`<input type="text" id="calc_res${i}" class="locked" readonly placeholder="0.00">`);</script></div>
+
+    <div style="text-align:center; margin-top:20px;">
+        <button class="btn-action" style="background:#27ae60" onclick="triggerAction(processSummary, 'Generating Summary...')">Generate Summary</button>
+        <button class="btn-action" style="background:#f39c12" onclick="triggerAction(resetOnlyOrderQty, 'Clearing Order Qty...')">Reset Order Qty</button>
+        <button class="btn-action" style="background:#e74c3c" onclick="triggerAction(refreshAllData, 'Clearing All Data...')">Refresh All</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="summaryPopup">
+    <div class="modal-box">
+        <div class="no-print" id="modalTopButtons" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+            <div style="font-weight: bold; color: #1a5276;">Review & Edit Summary</div>
+            <div>
+                <button class="s-btn" id="mixedBtn" style="background:#8e44ad; display:none;" onclick="openMixedCartonModal(1)">Mixed Carton 1</button>
+                <button class="s-btn" id="mixedBtn2" style="background:#6c5ce7; display:none;" onclick="openMixedCartonModal(2)">Mixed Carton 2</button>
+                <button class="s-btn" id="doubleCountryBtn" style="background:#d35400; display:none;" onclick="openDoubleCountryModal()">Double Country Qty</button>
+                <button class="s-btn" id="editBtn" style="background:#3498db" onclick="triggerAction(enableEdit, 'Loading Edit Mode...')">Edit</button>
+                <button class="s-btn" id="saveBtn" style="background:#2ecc71; display:none;" onclick="triggerAction(saveEdit, 'Saving Changes...')">Save</button>
+                <button class="s-btn" id="cancelEditBtn" style="background:#e74c3c; display:none;" onclick="triggerAction(cancelEdit, 'Cancelling...')">Close Edit</button>
+            </div>
+        </div>
+        
+        <div id="captureArea">
+            <div class="pl-header" style="text-align: left; padding-left: 10px; border-bottom: 2px solid #1a5276;">
+                <h2 style="color:#1a5276; margin:0; font-size: 22px;">Flamingo Fashions Limited</h2>
+                <div class="pl-report-title" style="color:#5499c7; font-weight: bold;">Packing List Summary Report</div>
+            </div>
+
+            <div class="summary-header-flex">
+                <div class="info-container">
+                    <div class="info-box"><label>Order No</label><span>:</span><input type="text" id="p_order" placeholder="Enter Order No"></div>
+                    <div class="info-box"><label>Style Name</label><span>:</span><input type="text" id="p_style" placeholder="Enter Style Name"></div>
+                    <div class="info-box"><label>Colour Name</label><span>:</span><input type="text" id="p_color" placeholder="Enter Colour Name"></div>
+                    <div class="info-box"><label>Order Qty</label><span>:</span><input type="text" id="p_ord_qty" oninput="addPcs(this)" placeholder="Enter Qty"></div>
+                    <div class="info-box"><label>Shipment Qty</label><span>:</span><input type="text" id="p_ship_qty" readonly oninput="addPcs(this)" placeholder="Auto Qty"></div>
+                    <div class="info-box"><label>Excess/Short</label><span>:</span><input type="text" id="p_excess" oninput="addPcs(this)" placeholder="Enter E/S"></div>
+                    <div class="info-box"><label>Country</label><span>:</span><input type="text" id="p_country" placeholder="Enter Country"></div>
+                    <div class="info-box"><label>Unit Name</label><span>:</span>
+                        <select id="p_unit">
+                            <option value="">Select Unit</option>
+                            <option>Unit-01</option><option>Unit-02</option><option>Unit-03</option><option>Unit-04</option><option>Unit-05</option>
+                        </select>
+                    </div>
+                    <div class="info-box"><label>Shipping Mode</label><span>:</span>
+                        <select id="p_shipping_mode">
+                            <option value="">Select Mode</option>
+                            <option>SEA</option>
+                            <option>AIR</option>
+                            <option>SEA/AIR</option>
+                        </select>
+                    </div>
+                    <div class="info-box"><label>Plus</label><span>:</span><select id="p_plus"><option value="">Select</option><option>Yes</option><option>No</option></select></div>
+                    <div class="info-box"><label>Hanger Model</label><span>:</span><select id="p_hanger"><option value="">Select</option><option>Yes</option><option>No</option></select></div>
+                    <div class="info-box"><label>Master CTN</label><span>:</span>
+                        <select id="p_master">
+                            <option value="">Select</option>
+                            <option>58X30X</option><option>58X35X</option><option>50X35X</option><option>58X40X</option>
+                        </select>
+                    </div>
+                </div>
+
+                <table class="right-stat-table">
+                    <thead><tr><th>CM Type</th><th>Carton</th><th>Total Pcs</th><th>Total CM</th></tr></thead>
+                    <tbody id="statBody"></tbody>
+                    <tfoot id="statFoot" style="background: #d6eaf8; font-weight: bold;"></tfoot>
+                </table>
+            </div>
+            <div id="tableDisplay"></div>
+        </div>
+
+        <div style="width: 100%; overflow-x: auto; background: #ffffff;">
+            <div id="packingArea">
+                <div class="pl-content-box">
+                    <div class="pl-top-layout">
+                        <div class="pl-header-pro">
+                            <h1>Flamingo Fashions Limited</h1>
+                            <p>A Unit of DBL Group</p>
+                            <p>Packing list. Measurement & Weight list</p>
+                        </div>
+                        <table class="pl-top-summary-box">
+                            <thead>
+                                <tr>
+                                    <th colspan="2" style="font-weight: bold; background: #1a5276 !important; color:#ffffff !important; border: 0.8px solid #000000 !important;">Carton Summary</th>
+                                </tr>
+                            </thead>
+                            <tbody id="plTopSummaryBody"></tbody>
+                            <tfoot id="plTopSummaryFoot"></tfoot>
+                        </table>
+                    </div>
+                    
+                    <div class="pl-info-grid-new">
+                        <table class="pl-info-table">
+                            <tr><td class="pl-label">Buyer :</td><td class="pl-value">H&M&nbsp;&nbsp;<span id="pl_shipping_mode_txt" style="font-weight: bold;"></span></td></tr>
+                            <tr><td class="pl-label">Order No :</td><td class="pl-value"><span id="pl_order_txt"></span></td></tr>
+                            <tr><td class="pl-label">Style Name :</td><td class="pl-value"><span id="pl_style_txt"></span></td></tr>
+                            <tr><td class="pl-label">Order Qty :</td><td class="pl-value"><span id="pl_ordqty_txt"></span></td></tr>
+                            <tr><td class="pl-label">Ship Qty :</td><td class="pl-value"><span id="pl_ship_txt"></span></td></tr>
+                        </table>
+                        <table class="pl-info-table">
+                            <tr><td class="pl-label">Color :</td><td class="pl-value"><span id="pl_color_txt"></span></td></tr>
+                            <tr><td class="pl-label">Country :</td><td class="pl-value"><span id="pl_country_txt"></span></td></tr>
+                            <tr><td class="pl-label">Unit :</td><td class="pl-value"><span id="pl_unit_txt"></span></td></tr>
+                            <tr><td class="pl-label">Excess/Short :</td><td class="pl-value"><span id="pl_exs_txt"></span></td></tr>
+                            <tr><td class="pl-label">Plus :</td><td class="pl-value"><span id="pl_plus_txt"></span></td></tr>
+                        </table>
+                    </div>
+
+                    <div class="pl-table-wrapper">
+                        <table class="pl-table" id="plMainTable">
+                            <thead id="plHead"></thead>
+                            <tbody id="plBody"></tbody>
+                            <tfoot id="plFootPDF"></tfoot>
+                        </table>
+                    </div>
+
+                    <div class="pl-bottom-flex">
+                        <div id="plMaterialSummary"></div>
+                        <div class="sig-container" style="margin-bottom: 5px;">
+                            <div class="sig-line">Packing Prepared By</div>
+                        </div>
+                        <div class="sig-container" style="margin-bottom: 5px;">
+                            <div class="sig-line">Check By Supervisor</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="no-print" id="modalBottomButtons" style="text-align: center; margin-top: 10px;">
+            <button class="s-btn" style="background:#95a5a6" onclick="triggerAction(resetHeader, 'Resetting Header...')">Reset Header</button>
+            <button class="s-btn" style="background:#e74c3c" onclick="saveAsPDF()">Download Summary</button>
+            <button class="s-btn" style="background:#8e44ad" onclick="generatePackingListPDF()">Download Packing List</button>
+            <button class="s-btn" style="background:#1a5276;" onclick="triggerAction(closeModal, 'Closing...')">Close Window</button>
+        </div>
+    </div>
+</div>
+
+<div class="sub-modal-overlay" id="mixedCartonModal">
+    <div class="sub-modal-box">
+        <h3 id="mcModalTitle" style="margin-top:0; color:#1a5276; border-bottom:2px solid #1a5276; padding-bottom:5px;">Mixed Carton Entry Portal</h3>
+        <input type="hidden" id="mc_target_id" value="1">
+        <div style="margin-bottom: 12px; display: flex; gap: 15px; align-items: center;">
+            <label style="font-weight:bold; color:#1a5276;">Auto CM:</label>
+            <input type="text" id="mc_master_cm" readonly style="width:80px; border:1px solid #1a5276; padding: 4px; background:#f0f3f4; font-weight:bold; text-align:center;">
+            <label style="font-weight:bold; color:#1a5276;">Fill %:</label>
+            <input type="text" id="mc_fill_perc" readonly style="width:80px; border:1px solid #1a5276; padding: 4px; background:#f0f3f4; font-weight:bold; text-align:center;">
+        </div>
+        <div class="section-title" style="background:#ebf5fb; font-size:13px; color:#1a5276;">Mixed Carton Size-Wise Pcs</div>
+        <div class="grid-row" id="mixedSizesRow"></div>
+        <div class="grid-row" id="mixedInputsRow"></div>
+        <div style="display: flex; justify-content: space-between; margin-top:15px;">
+            <button class="s-btn" style="background:#e74c3c;" onclick="triggerAction(deleteMixedCartonData, 'Deleting Mixed Carton Data...')">Delete Data</button>
+            <div>
+                <button class="s-btn" style="background:#27ae60;" onclick="triggerAction(saveMixedCartonData, 'Saving Mixed Carton Data...')">Save Data</button>
+                <button class="s-btn" style="background:#7f8c8d;" onclick="closeMixedCartonModal()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sub-modal-overlay" id="doubleCountryModal">
+    <div class="sub-modal-box">
+        <h3 style="margin-top:0; color:#1a5276; border-bottom:2px solid #1a5276; padding-bottom:5px;">Double Country Qty Entry Portal</h3>
+        <div style="margin-bottom:12px; display:flex; gap:15px; align-items:center;">
+            <label style="font-weight:bold; color:#1a5276;">Country Name:</label>
+            <input type="text" id="dc_country_name" style="width:250px; border:1px solid #1a5276; text-align:left; padding-left:8px;" placeholder="Enter Country Name">
+        </div>
+        <div class="section-title" style="background:#fef5e7; font-size:13px; color:#d35400; border-left-color:#d35400;">Double Country Size-Wise Qty</div>
+        <div class="grid-row" id="dcSizesRow"></div>
+        <div class="grid-row" id="dcInputsRow"></div>
+        <div style="display: flex; justify-content: space-between; margin-top:15px;">
+            <button class="s-btn" style="background:#e74c3c;" onclick="triggerAction(deleteDoubleCountryData, 'Deleting Country Data...')">Delete Data</button>
+            <div>
+                <button class="s-btn" style="background:#e67e22;" onclick="triggerAction(saveDoubleCountryData, 'Saving Country Data...')">Save Data</button>
+                <button class="s-btn" style="background:#7f8c8d;" onclick="closeDoubleCountryModal()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isSummaryGenerated = false;
+    const CMS_VALS_ARR = [38, 35, 30, 25, 20];
+    
+    let mixedCartonData = null;
+    let mixedCartonData2 = null;
+    let doubleCountryData = null;
+
+    function addMaterialRow() {
+        const container = document.getElementById('materialInputs');
+        const row = document.createElement('div');
+        row.className = 'material-row';
+        row.innerHTML = `
+            <select class="mat-name clearable" style="width: 180px;">
+                <option value="">Select Material</option>
+                <option>Poly Bag</option><option>Tissue Paper</option><option>Master Poly</option>
+                <option>Super Dry</option><option>Carebag/Paperbag</option><option>Assort Banderole</option>
+            </select>
+            <input type="text" class="mat-weight clearable" placeholder="Weight" style="width: 100px;" onblur="formatWeight(this)">
+            <button class="mat-btn" style="background: #e74c3c;" onclick="removeMaterialRow(this)">-</button>
+        `;
+        container.appendChild(row);
+    }
+
+    function removeMaterialRow(btn) { btn.parentElement.remove(); }
+    function formatWeight(el) { let val = el.value.replace(/[^0-9.]/g, ''); if(val) el.value = val + " gm"; }
+
+    function triggerAction(callback, message) {
+        document.getElementById('loaderText').innerText = message;
+        document.getElementById('loaderOverlay').style.display = 'flex';
+        setTimeout(() => { 
+            try { callback(); } catch(e) { console.error(e); }
+            document.getElementById('loaderOverlay').style.display = 'none'; 
+        }, 600);
+    }
+
+    function addPcs(el) { let val = el.value.replace(/[^0-9]/g, ''); el.value = val ? val + " Pcs" : ""; }
+
+    function checkInitialInputs() {
+        let hasData = false;
+        for(let i=1; i<=11; i++) {
+            if((parseFloat(document.getElementById('qty'+i).value) || 0) > 0) { hasData = true; break; }
+        }
+        if((parseFloat(document.getElementById('assortQtyInput').value) || 0) > 0) hasData = true;
+        return hasData;
+    }
+
+    function toggleCM() {
+        let wrapper = document.getElementById('cmWrapper');
+        let chev = document.getElementById('cmChevron');
+        wrapper.style.display = (wrapper.style.display === "none") ? "block" : "none";
+        chev.className = (wrapper.style.display === "none") ? "fas fa-chevron-down" : "fas fa-chevron-up";
+    }
+
+    function syncSize(idx) { 
+        let val = document.getElementById('s'+idx).value;
+        if(document.getElementById('calc_s'+idx)) document.getElementById('calc_s'+idx).value = val;
+    }
+
+    function autoSync(rowIdx, colIdx) {
+        if(isSummaryGenerated) return; 
+        let val = parseFloat(document.getElementById(`cm${rowIdx}_${colIdx}`).value) || 0;
+        if (val > 0) {
+            CMS_VALS_ARR.forEach((cm, j) => {
+                let target = document.getElementById(`cm${j}_var_${colIdx}`) || document.getElementById(`cm${j}_${colIdx}`);
+                if (j < rowIdx) {
+                    target.value = 0; target.readOnly = true; target.classList.add('locked');
+                } else if (j > rowIdx) {
+                    target.value = Math.round((val / CMS_VALS_ARR[rowIdx]) * cm);
+                    target.readOnly = true; target.classList.add('locked');
+                }
+            });
+        } else {
+            CMS_VALS_ARR.forEach((_, j) => {
+                let target = document.getElementById(`cm${j}_var_${colIdx}`) || document.getElementById(`cm${j}_${colIdx}`);
+                target.value = ''; target.readOnly = false; target.classList.remove('locked');
+            });
+        }
+        calculateFileWeights();
+    }
+
+    function calculateFileWeights() {
+        let fNo = parseFloat(document.getElementById('fileNoInput').value) || 0;
+        for (let i = 1; i <= 11; i++) {
+            let sPcs = 0, sCm = 0;
+            for(let r=0; r<5; r++) {
+                let v = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                if(v > 0) { sPcs = v; sCm = CMS_VALS_ARR[r]; break; }
+            }
+            if(document.getElementById('calc_res' + i)) {
+                document.getElementById('calc_res' + i).value = (sPcs > 0 && sCm > 0 && fNo > 0) ? ((sCm / sPcs) * fNo).toFixed(2) : "0.00";
+            }
+        }
+    }
+
+    function getVibrantTextClass(fill) {
+        let f = parseFloat(fill);
+        if (!f || f <= 0) return "color: red;";
+        if (f >= 99.5 && f <= 100.5) return "color: green;"; 
+        if (f >= 85 && f <= 105) return "color: #d4ac0d;";  
+        return "color: red;"; 
+    }
+
+    function getAssortNearestCM(target) {
+        if (target <= 20) return 20;
+        let sorted = [...CMS_VALS_ARR].sort((a,b) => a-b);
+        let best = sorted[0];
+        for(let cm of sorted) { if(Math.abs(cm - target) <= 1.5 || cm <= target) best = cm; }
+        return best;
+    }
+
+    function applyZeroCheck(val, el) {
+        let numeric = val.toString().includes('X') ? eval(val.toString().replace(/X/g,'*')) : parseFloat(val);
+        if (!numeric || numeric <= 0) el.classList.add('zero-alert'); else el.classList.remove('zero-alert');
+    }
+
+    /* ================= SUB-MODAL FUNCTIONS (Mixed Carton updated for Auto CM) ================= */
+    
+    function calcMixedCM() {
+        let totalCalcCm = 0;
+        let totalEnteredPcs = 0;
+        for(let i=1; i<=11; i++) {
+            let v = parseFloat(document.getElementById(`mc_input_${i}`).value) || 0;
+            totalEnteredPcs += v;
+            if(v > 0) {
+                let basePcs = 0, baseCm = 0;
+                for(let r=0; r<5; r++) {
+                    let sv = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                    if(sv > 0) { basePcs = sv; baseCm = CMS_VALS_ARR[r]; break; }
+                }
+                if(basePcs > 0) {
+                    totalCalcCm += (v / basePcs) * baseCm;
+                }
+            }
+        }
+        
+        let cmBox = document.getElementById('mc_master_cm');
+        let fillBox = document.getElementById('mc_fill_perc');
+        
+        if(totalEnteredPcs > 0 && totalCalcCm > 0) {
+            let bestCm = getAssortNearestCM(totalCalcCm);
+            cmBox.value = bestCm;
+            let fill = (totalCalcCm / bestCm) * 100;
+            fillBox.value = fill.toFixed(1) + "%";
+            fillBox.style = getVibrantTextClass(fill);
+        } else {
+            cmBox.value = "";
+            fillBox.value = "";
+            fillBox.style = "color: #1a5276;";
+        }
+    }
+
+    function openMixedCartonModal(id) {
+        document.getElementById('mc_target_id').value = id;
+        document.getElementById('mcModalTitle').innerText = `Mixed Carton ${id} Entry Portal`;
+        
+        let sizeHtml = "", inputHtml = "";
+        let currentData = (id === 1) ? mixedCartonData : mixedCartonData2;
+        
+        for(let i=1; i<=11; i++) {
+            let sName = document.getElementById('s'+i).value || `S${i}`;
+            sizeHtml += `<input type="text" value="${sName}" class="locked" readonly style="font-size:13px; background:#f4f6f9;">`;
+            let oldVal = (currentData && currentData.pcs[i-1]) ? currentData.pcs[i-1] : "";
+            inputHtml += `<input type="number" id="mc_input_${i}" value="${oldVal}" oninput="calcMixedCM()" placeholder="0" style="font-size:14px; border:1px solid #8e44ad;">`;
+        }
+        document.getElementById('mixedSizesRow').innerHTML = sizeHtml;
+        document.getElementById('mixedInputsRow').innerHTML = inputHtml;
+        
+        if(currentData) {
+            document.getElementById('mc_master_cm').value = currentData.cm || "";
+        } else {
+            document.getElementById('mc_master_cm').value = "";
+        }
+        
+        document.getElementById('mixedCartonModal').style.display = 'flex';
+        setTimeout(calcMixedCM, 100); // Trigger auto calculate on open
+    }
+
+    function closeMixedCartonModal() { document.getElementById('mixedCartonModal').style.display = 'none'; }
+
+    function saveMixedCartonData() {
+        let id = parseInt(document.getElementById('mc_target_id').value);
+        let pcs = [];
+        let totalPcs = 0;
+        let ratioParts = [];
+        
+        for(let i=1; i<=11; i++) {
+            let v = parseInt(document.getElementById(`mc_input_${i}`).value) || 0;
+            pcs.push(v);
+            totalPcs += v;
+            if(v > 0) ratioParts.push(v);
+        }
+        
+        let finalCm = document.getElementById('mc_master_cm').value;
+        if(totalPcs === 0 || !finalCm) {
+            if(id === 1) mixedCartonData = null; else mixedCartonData2 = null;
+            closeMixedCartonModal();
+            saveEdit();
+            return;
+        }
+
+        let dataObj = {
+            cm: finalCm,
+            pcs: pcs,
+            totalPcs: totalPcs,
+            ratio: ratioParts.join('X')
+        };
+
+        if(id === 1) mixedCartonData = dataObj;
+        else mixedCartonData2 = dataObj;
+        
+        closeMixedCartonModal();
+        saveEdit();
+    }
+
+    function deleteMixedCartonData() {
+        let id = parseInt(document.getElementById('mc_target_id').value);
+        if(id === 1) mixedCartonData = null;
+        else mixedCartonData2 = null;
+        closeMixedCartonModal();
+        saveEdit();
+    }
+
+    function openDoubleCountryModal() {
+        let sizeHtml = "", inputHtml = "";
+        for(let i=1; i<=11; i++) {
+            let sName = document.getElementById('s'+i).value || `S${i}`;
+            sizeHtml += `<input type="text" value="${sName}" class="locked" readonly style="font-size:13px; background:#f4f6f9;">`;
+            let oldVal = (doubleCountryData && doubleCountryData.pcs[i-1]) ? doubleCountryData.pcs[i-1] : "";
+            inputHtml += `<input type="number" id="dc_input_${i}" value="${oldVal}" placeholder="0" style="font-size:14px; border:1px solid #d35400;">`;
+        }
+        document.getElementById('dcSizesRow').innerHTML = sizeHtml;
+        document.getElementById('dcInputsRow').innerHTML = inputHtml;
+        if(doubleCountryData) document.getElementById('dc_country_name').value = doubleCountryData.country;
+        else document.getElementById('dc_country_name').value = '';
+        document.getElementById('doubleCountryModal').style.display = 'flex';
+    }
+
+    function closeDoubleCountryModal() { document.getElementById('doubleCountryModal').style.display = 'none'; }
+
+    function saveDoubleCountryData() {
+        let country = document.getElementById('dc_country_name').value.trim();
+        let pcs = [];
+        let totalPcs = 0;
+        for(let i=1; i<=11; i++) {
+            let v = parseInt(document.getElementById(`dc_input_${i}`).value) || 0;
+            pcs.push(v);
+            totalPcs += v;
+        }
+        
+        if(!country || totalPcs === 0) {
+            doubleCountryData = null;
+            closeDoubleCountryModal();
+            saveEdit();
+            return;
+        }
+        
+        doubleCountryData = {
+            country: country,
+            pcs: pcs,
+            totalPcs: totalPcs
+        };
+        closeDoubleCountryModal();
+        saveEdit();
+    }
+
+    function deleteDoubleCountryData() {
+        doubleCountryData = null;
+        closeDoubleCountryModal();
+        saveEdit();
+    }
+
+    /* ================================================================================= */
+
+    function processSummary() {
+        mixedCartonData = null;
+        mixedCartonData2 = null;
+        doubleCountryData = null;
+
+        if(!checkInitialInputs()) {
+            document.getElementById('loaderText').innerText = "Generating Blank Summary...";
+        }
+        isSummaryGenerated = true;
+        document.querySelectorAll('.lockable').forEach(input => { input.readOnly = true; input.classList.add('locked'); });
+
+        let tableHtml = `<table class="main-summary-table" id="summaryTable"><thead><tr><th>Size</th><th>Order Qty</th><th>Solid Pcs</th><th>Solid Cm</th><th>Solid Ctn</th><th>Solid Total</th><th>Solid Fill%</th><th>Loose Pcs</th><th>Loose Cm</th><th>Loose Ctn</th><th>Loose Total</th><th>Loose Fill%</th></tr></thead><tbody>`;
+        
+        let assortSizeInput = document.getElementById('assortSizeInput').value;
+        let assortQtyInput = parseFloat(document.getElementById('assortQtyInput').value) || 0;
+        let totalOrderCount = 0;
+
+        if(assortQtyInput > 0 && assortSizeInput.includes('.')) {
+            let sizes = assortSizeInput.split('.');
+            let validSizes = sizes.length;
+            let totalInputSolidPcs = 0;
+            let maxInputCm = 0; 
+
+            for(let i=1; i<=11; i++) {
+                let sName = document.getElementById('s'+i).value;
+                if(sizes.includes(sName)) {
+                    for(let r=0; r<5; r++) {
+                        let v = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                        if(v > 0) { totalInputSolidPcs += v; if(CMS_VALS_ARR[r] > maxInputCm) maxInputCm = CMS_VALS_ARR[r]; break; }
+                    }
+                }
+            }
+
+            if(validSizes > 0 && totalInputSolidPcs > 0) {
+                // Fix for Assort Solid calculation: Use totalInputSolidPcs divided by sizes to get per-size ratio
+                let inputPcsPerSize = Math.floor(totalInputSolidPcs / validSizes); 
+                let solidCalculatedVal = inputPcsPerSize; // This is the base Pcs per size
+                if(solidCalculatedVal === 0) solidCalculatedVal = 1; 
+                
+                let assortDisplaySolidPcs = `${validSizes} X ${solidCalculatedVal}`;
+                let assortSolidPcsNumericValue = validSizes * solidCalculatedVal;
+                let sCtn = Math.floor(assortQtyInput / assortSolidPcsNumericValue);
+                let sTotal = assortSolidPcsNumericValue * sCtn;
+                let lTotal = assortQtyInput - sTotal;
+                let assortDisplayLoosePcs = "0";
+                
+                if(lTotal > 0) {
+                    let looseCalculatedVal = Math.floor((lTotal / validSizes)); 
+                    assortDisplayLoosePcs = looseCalculatedVal > 0 ? `${validSizes} X ${looseCalculatedVal}` : lTotal;
+                }
+                let sFill = sCtn > 0 ? "100%" : "0%"; 
+                let lCm = lTotal > 0 ? getAssortNearestCM((maxInputCm / assortSolidPcsNumericValue) * lTotal) : 0;
+                let lFill = lTotal > 0 ? ((lTotal / ((assortSolidPcsNumericValue / maxInputCm) * lCm)) * 100).toFixed(1) : 0;
+
+                tableHtml += `<tr style="background:#f4f6f9;" data-row="assort" data-orig-qty="${assortQtyInput}" data-input-pcs="${inputPcsPerSize}" data-input-cm="${maxInputCm}">
+                    <td style="font-size:11px;">${assortSizeInput.split('.').join(' ')}</td>
+                    <td class="order-cell">${assortQtyInput}</td>
+                    <td class="s-pcs">${sCtn > 0 ? assortDisplaySolidPcs : 0}</td>
+                    <td class="s-cm">${sCtn > 0 ? maxInputCm : 0}</td>
+                    <td class="s-ctn">${sCtn > 0 ? sCtn : 0}</td>
+                    <td class="s-tot">${sCtn > 0 ? sTotal : 0}</td>
+                    <td class="s-fill" style="${sCtn > 0 ? 'color:green;' : 'color:red;'}">${sFill}</td>
+                    <td class="l-pcs">${lTotal > 0 ? assortDisplayLoosePcs : 0}</td>
+                    <td class="l-cm">${lCm}</td><td class="l-ctn">${lTotal > 0 ? 1 : 0}</td><td class="l-tot">${lTotal}</td>
+                    <td class="l-fill" style="${getVibrantTextClass(lFill)}">${lFill}%</td></tr>`;
+                totalOrderCount += assortQtyInput;
+            }
+        }
+
+        for(let i=1; i<=11; i++) {
+            let size = document.getElementById('s'+i).value, qty = parseFloat(document.getElementById('qty'+i).value) || 0;
+            if(!size || qty <= 0) continue;
+            
+            let basePcs = 0, baseCm = 0; 
+            for(let r=0; r<5; r++) { 
+                let v = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0; 
+                if(v > 0) { basePcs = v; baseCm = CMS_VALS_ARR[r]; break; } 
+            }
+            
+            let sCtn = basePcs > 0 ? Math.floor(qty / basePcs) : 0;
+            let rem = basePcs > 0 ? qty % basePcs : qty;
+            
+            let finalSolidCtn = sCtn;
+            let finalSolidPcs = basePcs;
+            let finalSolidCm = baseCm;
+            
+            let finalLoosePcs = rem;
+            let finalLooseCm = 0;
+            let finalLooseFill = 0;
+
+            if (finalLoosePcs > 0) {
+                let foundPerfectCM = false;
+
+                for (let r = 0; r < CMS_VALS_ARR.length; r++) {
+                    let targetCmPcs = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                    if (targetCmPcs > 0 && finalLoosePcs === targetCmPcs) {
+                        finalLooseCm = CMS_VALS_ARR[r];
+                        finalLooseFill = 100.0;
+                        foundPerfectCM = true;
+                        break;
+                    }
+                }
+
+                if (!foundPerfectCM) {
+                    let bestCm = 0;
+                    let bestFill = 0;
+
+                    for (let r = 0; r < CMS_VALS_ARR.length; r++) {
+                        let targetCmPcs = parseFloat(document.getElementById(`cm${r}_${i}`).value) || 0;
+                        if (targetCmPcs > 0) {
+                            let currentCm = CMS_VALS_ARR[r];
+                            let calculatedLooseCm = getAssortNearestCM((currentCm / targetCmPcs) * finalLoosePcs);
+                            if (calculatedLooseCm > 0) {
+                                let calculatedFill = (finalLoosePcs / ((targetCmPcs / currentCm) * calculatedLooseCm)) * 100;
+                                
+                                if (calculatedFill <= 100 && calculatedFill > bestFill) {
+                                    bestFill = calculatedFill;
+                                    bestCm = calculatedLooseCm;
+                                }
+                            }
+                        }
+                    }
+
+                    if (bestCm > 0) {
+                        finalLooseCm = bestCm;
+                        finalLooseFill = bestFill;
+                    } else if (basePcs > 0) {
+                        finalLooseCm = getAssortNearestCM((baseCm / basePcs) * finalLoosePcs);
+                        finalLooseFill = ((finalLoosePcs / ((basePcs / baseCm) * finalLooseCm)) * 100);
+                    }
+                }
+            }
+
+            let sFillVal = finalSolidCtn > 0 ? "100%" : "0%";
+            let displayLooseFillPerc = finalLoosePcs > 0 ? finalLooseFill.toFixed(1) : "0.0";
+            
+            tableHtml += `<tr data-row="${i}" data-orig-qty="${qty}" data-input-pcs="${basePcs}" data-input-cm="${baseCm}">
+                <td>${size}</td><td class="order-cell">${qty}</td>
+                <td class="s-pcs">${finalSolidCtn > 0 ? finalSolidPcs : 0}</td>
+                <td class="s-cm">${finalSolidCtn > 0 ? finalSolidCm : 0}</td>
+                <td class="s-ctn">${finalSolidCtn > 0 ? finalSolidCtn : 0}</td>
+                <td class="s-tot">${finalSolidCtn > 0 ? (finalSolidPcs * finalSolidCtn) : 0}</td>
+                <td class="s-fill" style="${finalSolidCtn > 0 ? 'color:green;' : 'color:red;'}">${sFillVal}</td>
+                <td class="l-pcs">${finalLoosePcs}</td><td class="l-cm">${finalLooseCm}</td><td class="l-ctn">${finalLoosePcs>0?1:0}</td><td class="l-tot">${finalLoosePcs}</td>
+                <td class="l-fill" style="${getVibrantTextClass(displayLooseFillPerc)}">${displayLooseFillPerc}%</td></tr>`;
+            totalOrderCount += qty;
+        }
+
+        tableHtml += `</tbody><tr class="g-total-row" style="background:#1a5276; color:white; font-weight:bold;"><td>Total</td><td id="gt-order"></td><td>-</td><td>-</td><td id="gt-sctn"></td><td id="gt-stot"></td><td>-</td><td>-</td><td>-</td><td id="gt-lctn"></td><td id="gt-ltot"></td><td>-</td></tr></table>`;
+        document.getElementById('tableDisplay').innerHTML = tableHtml;
+        updateGrandTotals();
+        
+        document.getElementById('p_ship_qty').value = totalOrderCount + " Pcs";
+        document.getElementById('p_ord_qty').value = totalOrderCount + " Pcs";
+        
+        document.getElementById('mixedBtn').style.display = 'none';
+        document.getElementById('mixedBtn2').style.display = 'none';
+        document.getElementById('doubleCountryBtn').style.display = 'none';
+        
+        document.getElementById('summaryPopup').style.display = 'flex';
+    }
+
+    function updateGrandTotals() {
+        let rows = document.querySelectorAll('#summaryTable tbody tr'), g = { ord:0, sctn:0, stot:0, lctn:0, ltot:0 }, stats = {};
+        rows.forEach(row => {
+            let scNode = row.querySelector('.s-ctn input')?.value || row.querySelector('.s-ctn')?.innerText;
+            let lcNode = row.querySelector('.l-ctn input')?.value || row.querySelector('.l-ctn')?.innerText;
+            let sc = parseFloat(scNode) || 0;
+            let lc = parseFloat(lcNode) || 0;
+            let scm = parseInt(row.querySelector('.s-cm select')?.value || row.querySelector('.s-cm')?.innerText) || 0;
+            let lcm = parseInt(row.querySelector('.l-cm select')?.value || row.querySelector('.l-cm')?.innerText) || 0;
+            let spNode = row.querySelector('.s-pcs input')?.value || row.querySelector('.s-pcs')?.innerText || "0";
+            let lpNode = row.querySelector('.l-pcs input')?.value || row.querySelector('.l-pcs')?.innerText || "0";
+            
+            ['s-pcs', 's-cm', 's-ctn', 's-tot', 's-fill'].forEach(c => {
+                let cell = row.querySelector('.'+c);
+                if(cell) applyZeroCheck(sc > 0 ? (cell.querySelector('input, select')?.value || cell.innerText) : 0, cell);
+            });
+            ['l-pcs', 'l-cm', 'l-ctn', 'l-tot', 'l-fill'].forEach(c => {
+                let cell = row.querySelector('.'+c);
+                if(cell) applyZeroCheck(lc > 0 ? (cell.querySelector('input, select')?.value || cell.innerText) : 0, cell);
+            });
+
+            let spVal = spNode.toString().includes('X') ? eval(spNode.toString().replace(/X/g,'*')) : parseFloat(spNode) || 0;
+            let lpVal = lpNode.toString().includes('X') ? eval(lpNode.toString().replace(/X/g,'*')) : parseFloat(lpNode) || 0;
+            g.stot += (spVal * sc); g.sctn += sc; g.ltot += (lpVal * lc); g.lctn += lc;
+            if(scm > 0 && sc > 0) { if(!stats[scm]) stats[scm]={ctn:0,pcs:0}; stats[scm].ctn += sc; stats[scm].pcs += (spVal * sc); }
+            if(lcm > 0 && lc > 0) { if(!stats[lcm]) stats[lcm]={ctn:0,pcs:0}; stats[lcm].ctn += lc; stats[lcm].pcs += (lpVal * lc); }
+        });
+        
+        g.ord = g.stot + g.ltot;
+        document.getElementById('gt-order').innerText = g.ord + " Pcs";
+        document.getElementById('gt-sctn').innerText = g.sctn + " Ctn";
+        document.getElementById('gt-stot').innerText = g.stot + " Pcs";
+        document.getElementById('gt-lctn').innerText = g.lctn + " Ctn";
+        document.getElementById('gt-ltot').innerText = g.ltot + " Pcs";
+
+        let sHtml = "", totalStatCM = 0;
+        Object.keys(stats).sort((a,b)=>b-a).forEach(cm => {
+            let cmLineTotal = cm * stats[cm].ctn; totalStatCM += cmLineTotal;
+            sHtml += `<tr><td style="border: 0.8px solid #000000 !important;">${cm} Cm</td><td style="border: 0.8px solid #000000 !important;">${stats[cm].ctn} Ctn</td><td style="border: 0.8px solid #000000 !important;">${stats[cm].pcs} Pcs</td><td style="border: 0.8px solid #000000 !important;">${cmLineTotal} Cm</td></tr>`;
+        });
+        document.getElementById('statBody').innerHTML = sHtml;
+        document.getElementById('statFoot').innerHTML = `<tr><td style="border: 0.8px solid #000000 !important;">G. Total</td><td style="border: 0.8px solid #000000 !important;">${g.sctn + g.lctn} Ctn</td><td style="border: 0.8px solid #000000 !important;">${g.stot + g.ltot} Pcs</td><td style="border: 0.8px solid #000000 !important;">${totalStatCM} Cm</td></tr>`;
+    }
+
+    function enableEdit() {
+        document.getElementById('editBtn').style.display = 'none';
+        document.getElementById('saveBtn').style.display = 'inline-block';
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+        
+        document.getElementById('mixedBtn').style.display = 'inline-block';
+        document.getElementById('mixedBtn2').style.display = 'inline-block';
+        document.getElementById('doubleCountryBtn').style.display = 'inline-block';
+
+        document.querySelectorAll('#summaryTable tr[data-row]').forEach(row => {
+            ['s-pcs', 's-ctn', 'l-pcs', 'l-ctn'].forEach(cls => {
+                let td = row.querySelector('.'+cls);
+                if(td) { let currentVal = td.innerText; td.innerHTML = `<input type="text" value="${currentVal}" style="width:65px; border:1px solid #1a5276;" oninput="liveUpdate(this)">`; }
+            });
+            ['s-cm', 'l-cm'].forEach(cls => {
+                let td = row.querySelector('.'+cls);
+                if(td) {
+                    let cur = parseInt(td.innerText) || 0;
+                    let opt = `<select style="width:65px; border:1px solid #1a5276;" onchange="liveUpdate(this)">`;
+                    CMS_VALS_ARR.forEach(v => opt += `<option value="${v}" ${v==cur?'selected':''}>${v}</option>`);
+                    opt += `<option value="0" ${cur==0?'selected':''}>0</option></select>`;
+                    td.innerHTML = opt;
+                }
+            });
+        });
+    }
+
+    function liveUpdate(el) {
+        let row = el.closest('tr');
+        let inputPcsBase = parseFloat(row.getAttribute('data-input-pcs')) || 0;
+        let inputCmBase = parseFloat(row.getAttribute('data-input-cm')) || 0;
+        let origOrderQty = parseFloat(row.getAttribute('data-orig-qty')) || 0;
+
+        let spStr = row.querySelector('.s-pcs input')?.value || row.querySelector('.s-pcs')?.innerText || "0";
+        let sc = parseFloat(row.querySelector('.s-ctn input')?.value || row.querySelector('.s-ctn')?.innerText) || 0;
+        let scm = parseFloat(row.querySelector('.s-cm select')?.value || row.querySelector('.s-cm')?.innerText) || 0;
+        
+        let lpStr = row.querySelector('.l-pcs input')?.value || row.querySelector('.l-pcs')?.innerText || "0";
+        let lc = parseFloat(row.querySelector('.l-ctn input')?.value || row.querySelector('.l-ctn')?.innerText) || 0;
+        let lcm = parseFloat(row.querySelector('.l-cm select')?.value || row.querySelector('.l-cm')?.innerText) || 0;
+
+        let spVal = spStr.toString().includes('X') ? eval(spStr.toString().replace(/X/g,'*')) : parseFloat(spStr) || 0;
+        let lpVal = lpStr.toString().includes('X') ? eval(lpStr.toString().replace(/X/g,'*')) : parseFloat(lpStr) || 0;
+        
+        let sTotal = spVal * sc;
+        let lTotal = lpVal * lc;
+        let totalPacked = sTotal + lTotal;
+
+        if(row.querySelector('.s-tot')) row.querySelector('.s-tot').innerText = sTotal;
+        if(row.querySelector('.l-tot')) row.querySelector('.l-tot').innerText = lTotal;
+
+        let diff = totalPacked - origOrderQty;
+        let diffHtml = origOrderQty;
+        if(diff !== 0) {
+            let cls = diff > 0 ? 'diff-pos' : 'diff-neg';
+            let sign = diff > 0 ? '+' : '';
+            diffHtml += `<span class="diff-tag ${cls}">(${sign}${diff})</span>`;
+        }
+        row.querySelector('.order-cell').innerHTML = diffHtml;
+
+        if(row.querySelector('.s-fill')) {
+            let sFill = (inputPcsBase > 0 && scm > 0 && spVal > 0) ? ((spVal / ((inputPcsBase / inputCmBase) * scm)) * 100).toFixed(1) : 0;
+            let cell = row.querySelector('.s-fill');
+            cell.innerText = sFill + "%";
+            cell.style = getVibrantTextClass(sFill);
+        }
+        if(row.querySelector('.l-fill')) {
+            let lFill = (inputPcsBase > 0 && lcm > 0 && lpVal > 0) ? ((lpVal / ((inputPcsBase / inputCmBase) * lcm)) * 100).toFixed(1) : 0;
+            let cell = row.querySelector('.l-fill');
+            cell.innerText = lFill + "%";
+            cell.style = getVibrantTextClass(lFill);
+        }
+
+        updateGrandTotals();
+    }
+
+    function saveEdit() {
+        document.querySelectorAll('#summaryTable tr[data-row] td input, #summaryTable tr[data-row] td select').forEach(input => { 
+            input.parentElement.innerText = input.value; 
+        });
+        document.getElementById('saveBtn').style.display='none'; 
+        document.getElementById('cancelEditBtn').style.display='none'; 
+        document.getElementById('mixedBtn').style.display='none';
+        document.getElementById('mixedBtn2').style.display='none';
+        document.getElementById('doubleCountryBtn').style.display='none';
+        document.getElementById('editBtn').style.display='inline-block';
+        updateGrandTotals();
+    }
+    
+    function autoScaleFont(text, isBoldText) {
+        let textStr = String(text).trim();
+        if(!textStr || textStr === '&nbsp;') return "";
+        let len = textStr.length;
+        
+        let isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        let extraSize = isMobile ? 1 : 3; 
+
+        let defaultSize = isBoldText ? 11 : (13.5 + extraSize);
+        
+        if (isBoldText) {
+            if (len > 12) return `font-size: 7.5px !important; line-height: 1.0 !important; font-weight: 900 !important;`;
+            if (len > 8) return `font-size: 9px !important; line-height: 1.1 !important; font-weight: 900 !important;`;
+            if (len > 5) return `font-size: 10px !important; line-height: 1.2 !important; font-weight: 900 !important;`;
+            return `font-size: 11px !important; font-weight: 900 !important;`;
+        } else {
+            if (len > 12) return `font-size: ${defaultSize - 4}px !important; line-height: 1.0 !important;`;
+            if (len > 8) return `font-size: ${defaultSize - 2}px !important; line-height: 1.1 !important;`;
+            if (len > 5) return `font-size: ${defaultSize - 1}px !important; line-height: 1.2 !important;`;
+            return `font-size: ${defaultSize}px !important;`;
+        }
+    }
+
+    function generatePackingListPDF() {
+        const area = document.getElementById('packingArea');
+        area.style.display = 'block';
+        const masterBase = document.getElementById('p_master').value;
+        
+        const rawOrdNo = document.getElementById('p_order').value || "";
+        const rawCountryName = document.getElementById('p_country').value || "";
+        const ordNo = rawOrdNo.replace(/[^a-zA-Z0-9_-]/g, '');
+        const countryName = rawCountryName.replace(/[^a-zA-Z0-9_-]/g, '');
+        const finalFileName = (ordNo && countryName) ? `${ordNo}_${countryName}.pdf` : (ordNo || countryName || "Packing_List") + ".pdf";
+
+        document.getElementById('pl_order_txt').innerText = document.getElementById('p_order').value;
+        document.getElementById('pl_style_txt').innerText = document.getElementById('p_style').value;
+        document.getElementById('pl_color_txt').innerText = document.getElementById('p_color').value;
+        document.getElementById('pl_country_txt').innerText = document.getElementById('p_country').value;
+        document.getElementById('pl_unit_txt').innerText = document.getElementById('p_unit').value;
+        document.getElementById('pl_ship_txt').innerText = document.getElementById('p_ship_qty').value;
+        document.getElementById('pl_ordqty_txt').innerText = document.getElementById('p_ord_qty').value;
+        document.getElementById('pl_exs_txt').innerText = document.getElementById('p_excess').value;
+        document.getElementById('pl_plus_txt').innerText = document.getElementById('p_plus').value;
+
+        const shipModeVal = document.getElementById('p_shipping_mode').value;
+        document.getElementById('pl_shipping_mode_txt').innerText = shipModeVal ? `(${shipModeVal})` : '';
+
+        // Packing Material PDF Update with Double Country logic
+        let matHtml = `<table class="material-summary-table">
+            <thead><tr><th class="mat-name-td">Packing Material</th><th class="mat-weight-td">Weight</th></tr></thead><tbody>`;
+        
+        let activeMaterials = [];
+        document.querySelectorAll('.material-row').forEach(row => {
+            let name = row.querySelector('.mat-name').value;
+            let weight = row.querySelector('.mat-weight').value;
+            if(name) activeMaterials.push({name, weight});
+        });
+
+        let maxRows = doubleCountryData ? 1 : 2; // Auto-hides second row if Double Country is present
+
+        for(let i=0; i<maxRows; i++) {
+            if(i < activeMaterials.length) {
+                matHtml += `<tr><td class="mat-name-td">${activeMaterials[i].name}</td><td class="mat-weight-td">${activeMaterials[i].weight || '0 gm'}</td></tr>`;
+            } else {
+                matHtml += `<tr><td class="mat-name-td" style="color:#7f8c8d;">N/A</td><td class="mat-weight-td">0 gm</td></tr>`;
+            }
+        }
+        matHtml += `</tbody></table>`;
+        document.getElementById('plMaterialSummary').innerHTML = matHtml;
+
+        let allSizes = [];
+        for(let i=1; i<=11; i++) { allSizes.push(document.getElementById('s'+i).value || ""); }
+
+        let sizeHeaderColumnsCount = allSizes.length;
+        
+        let headRow = `<tr>
+            <th rowspan="2" class="col-master" style="background:#1a5276 !important; color:#ffffff !important; vertical-align:middle; border: 0.8px solid #000000 !important;">Master<br>CTN</th>
+            <th colspan="2" style="width: 145px; border: 0.8px solid #000000 !important; background:#1a5276 !important; color:#ffffff !important;">Carton Info</th>
+            <th colspan="${sizeHeaderColumnsCount}" style="border: 0.8px solid #000000 !important; text-align: center; font-weight: bold; background:#1a5276 !important; color:#ffffff !important;">SIZE</th>
+            <th rowspan="2" style="width: 60px; background:#1a5276 !important; color:#ffffff !important; vertical-align:middle; border: 0.8px solid #000000 !important;">Ratio</th>
+            <th rowspan="2" class="col-totqty" style="background:#1a5276 !important; color:#ffffff !important; vertical-align:middle; border: 0.8px solid #000000 !important;">Total Qty</th>
+        </tr>
+        <tr style="height: 19px !important;">
+            <th class="col-range" style="background:#1a5276 !important; color:#ffffff !important; border: 0.8px solid #000000 !important;">Range</th>
+            <th class="col-qty" style="background:#1a5276 !important; color:#ffffff !important; border: 0.8px solid #000000 !important;">Qty</th>`;
+        
+        let sizeHeaders = "";
+        allSizes.forEach(s => { sizeHeaders += `<th style="width:auto; border: 0.8px solid #000000 !important; background:#1a5276 !important; color:#ffffff !important;">${s ? s : '&nbsp;'}</th>`; });
+        
+        headRow += sizeHeaders + `</tr>`;
+        headRow += `<tr style="height: 3px !important; line-height: 3px !important; max-height: 3px !important;"><td colspan="${sizeHeaderColumnsCount + 5}" style="height: 3px !important; padding: 0 !important; border:none !important; background:transparent !important; font-size:1px !important; color:transparent !important;">&nbsp;</td></tr>`;
+        
+        document.getElementById('plHead').innerHTML = headRow;
+
+        let bodyHtml = "", currentCtn = 1;
+        let masterCtnGroupMap = {};
+
+        let sTotalCtn = 0, sTotalPcs = 0;
+        let aTotalCtn = 0, aTotalPcs = 0;
+        
+        let sizeWiseSTotals = new Array(11).fill(0);
+        let sizeWiseATotals = new Array(11).fill(0);
+
+        let assortSizes = document.getElementById('assortSizeInput').value.split('.');
+
+        if (mixedCartonData) {
+            let mUniqueMaster = `${masterBase}${mixedCartonData.cm}`;
+            masterCtnGroupMap[mUniqueMaster] = (masterCtnGroupMap[mUniqueMaster] || 0) + 1;
+            
+            bodyHtml += `<tr>
+                <td class="col-master" style="border: 0.8px solid #000000 !important; ${autoScaleFont(mUniqueMaster, false)}">${mUniqueMaster}</td>
+                <td class="col-range" style="border: 0.8px solid #000000 !important; ${autoScaleFont(currentCtn, false)}">${currentCtn}</td>
+                <td class="col-qty" style="border: 0.8px solid #000000 !important; ${autoScaleFont(1, false)}">1</td>`;
+            
+            for(let k=0; k<11; k++) {
+                let cellVal = mixedCartonData.pcs[k] > 0 ? mixedCartonData.pcs[k] : "";
+                bodyHtml += `<td style="border: 0.8px solid #000000 !important; ${autoScaleFont(cellVal, false)}">${cellVal}</td>`;
+                sizeWiseSTotals[k] += (mixedCartonData.pcs[k] || 0);
+            }
+            
+            bodyHtml += `<td class="col-ratio" style="border: 0.8px solid #000000 !important; ${autoScaleFont(mixedCartonData.totalPcs, false)}">${mixedCartonData.totalPcs}</td>
+                <td class="col-totqty" style="border: 0.8px solid #000000 !important; ${autoScaleFont(mixedCartonData.totalPcs, false)}">${mixedCartonData.totalPcs}</td>
+            </tr>`;
+            
+            sTotalCtn += 1;
+            sTotalPcs += mixedCartonData.totalPcs;
+            currentCtn += 1;
+        }
+
+        let solidRows = [], looseRows = [];
+        document.querySelectorAll('#summaryTable tbody tr').forEach(row => {
+            let rowType = row.getAttribute('data-row');
+            let sc = parseInt(row.querySelector('.s-ctn')?.innerText) || 0;
+            let lc = parseInt(row.querySelector('.l-ctn')?.innerText) || 0;
+            if(sc > 0) solidRows.push({ row, sc, rowType });
+            if(lc > 0) looseRows.push({ row, lc, rowType });
+        });
+
+        let printedRowsCount = (mixedCartonData ? 1 : 0);
+
+        const processRow = (item, type) => {
+            let pcsStr = item.row.querySelector('.'+type+'-pcs')?.innerText || "0";
+            let tot = parseInt(item.row.querySelector('.'+type+'-tot')?.innerText) || 0;
+            let cm = item.row.querySelector('.'+type+'-cm')?.innerText || "0"; 
+            let count = (type === 's') ? item.sc : item.lc;
+            let range = count === 1 ? currentCtn : `${currentCtn}-${currentCtn + count - 1}`;
+            let perCtnValue = (tot / count);
+            let displayRatio = (parseInt(pcsStr) === 0) ? "" : pcsStr;
+
+            let uniqueMasterName = `${masterBase}${cm}`;
+            if(!masterCtnGroupMap[uniqueMasterName]) { masterCtnGroupMap[uniqueMasterName] = 0; }
+            masterCtnGroupMap[uniqueMasterName] += count;
+
+            if(item.rowType === 'assort') {
+                let rCount = assortSizes.length;
+                let rSingle = Math.floor(perCtnValue / rCount);
+                displayRatio = `${rCount}X${rSingle < 10 ? '0'+rSingle : rSingle}`;
+                aTotalCtn += count; aTotalPcs += tot;
+                allSizes.forEach((sName, idx) => {
+                   if(sName && assortSizes.includes(sName)) { sizeWiseATotals[idx] += (rSingle * count); }
+                });
+            } else {
+                sTotalCtn += count; sTotalPcs += tot;
+                let targetIdx = parseInt(item.rowType) - 1;
+                if(!isNaN(targetIdx) && targetIdx >= 0 && targetIdx < 11) { sizeWiseSTotals[targetIdx] += tot; }
+            }
+            
+            bodyHtml += `<tr>
+                <td class="col-master" style="border: 0.8px solid #000000 !important; ${autoScaleFont(uniqueMasterName, false)}">${uniqueMasterName}</td>
+                <td class="col-range" style="border: 0.8px solid #000000 !important; ${autoScaleFont(range, false)}">${range}</td>
+                <td class="col-qty" style="border: 0.8px solid #000000 !important; ${autoScaleFont(count === 0 ? '' : count, false)}">${count === 0 ? '' : count}</td>
+                ${genDistPDF(item.rowType, perCtnValue, count, sizeWiseSTotals, sizeWiseATotals, allSizes)}
+                <td class="col-ratio" style="border: 0.8px solid #000000 !important; ${autoScaleFont(displayRatio, false)}">${displayRatio}</td>
+                <td class="col-totqty" style="border: 0.8px solid #000000 !important; ${autoScaleFont(tot, false)}">${tot === 0 ? '' : tot}</td>
+            </tr>`;
+            currentCtn += count;
+            printedRowsCount++;
+        };
+        
+        solidRows.forEach(i => processRow(i, 's'));
+        looseRows.forEach(i => processRow(i, 'l'));
+        
+        if (mixedCartonData2) {
+            let mUniqueMaster2 = `${masterBase}${mixedCartonData2.cm}`;
+            masterCtnGroupMap[mUniqueMaster2] = (masterCtnGroupMap[mUniqueMaster2] || 0) + 1;
+            
+            bodyHtml += `<tr>
+                <td class="col-master" style="border: 0.8px solid #000000 !important; ${autoScaleFont(mUniqueMaster2, false)}">${mUniqueMaster2}</td>
+                <td class="col-range" style="border: 0.8px solid #000000 !important; ${autoScaleFont(currentCtn, false)}">${currentCtn}</td>
+                <td class="col-qty" style="border: 0.8px solid #000000 !important; ${autoScaleFont(1, false)}">1</td>`;
+            
+            for(let k=0; k<11; k++) {
+                let cellVal = mixedCartonData2.pcs[k] > 0 ? mixedCartonData2.pcs[k] : "";
+                bodyHtml += `<td style="border: 0.8px solid #000000 !important; ${autoScaleFont(cellVal, false)}">${cellVal}</td>`;
+                sizeWiseSTotals[k] += (mixedCartonData2.pcs[k] || 0); 
+            }
+            
+            bodyHtml += `<td class="col-ratio" style="border: 0.8px solid #000000 !important; ${autoScaleFont(mixedCartonData2.totalPcs, false)}">${mixedCartonData2.totalPcs}</td>
+                <td class="col-totqty" style="border: 0.8px solid #000000 !important; ${autoScaleFont(mixedCartonData2.totalPcs, false)}">${mixedCartonData2.totalPcs}</td>
+            </tr>`;
+            
+            sTotalCtn += 1;
+            sTotalPcs += mixedCartonData2.totalPcs; 
+            currentCtn += 1;
+            printedRowsCount++;
+        }
+
+        const TARGET_ROWS = 24; 
+        while(printedRowsCount < TARGET_ROWS) {
+            bodyHtml += `<tr><td class="col-master" style="border: 0.8px solid #000000 !important;">&nbsp;</td><td class="col-range" style="border: 0.8px solid #000000 !important;">&nbsp;</td><td class="col-qty" style="border: 0.8px solid #000000 !important;">&nbsp;</td>`;
+            allSizes.forEach(() => { bodyHtml += `<td style="border: 0.8px solid #000000 !important;">&nbsp;</td>`; });
+            bodyHtml += `<td class="col-ratio" style="border: 0.8px solid #000000 !important;">&nbsp;</td><td class="col-totqty" style="border: 0.8px solid #000000 !important;">&nbsp;</td></tr>`;
+            printedRowsCount++;
+        }
+
+        if (doubleCountryData) {
+            bodyHtml += `<tr style="height: 21px !important;"><td colspan="${sizeHeaderColumnsCount + 5}" style="border: 0.8px solid #000000 !important; background: transparent !important;">&nbsp;</td></tr>`;
+            bodyHtml += `<tr style="background:#fdf2e9;">
+                <td colspan="2" style="border: 0.8px solid #000000 !important; font-weight:bold; text-align:center; color:#1a5276; font-size:13px; ${autoScaleFont('Multi-Country', false)}">Multi-Country</td>
+                <td class="col-qty" style="border: 0.8px solid #000000 !important; font-weight:bold; font-size:12px; color:#000; text-align:center; ${autoScaleFont(doubleCountryData.country, false)}">${doubleCountryData.country}</td>`;
+            
+            for(let k=0; k<11; k++) {
+                let val = doubleCountryData.pcs[k] > 0 ? doubleCountryData.pcs[k] : "";
+                bodyHtml += `<td style="border: 0.8px solid #000000 !important; font-weight:bold; color:#d35400; ${autoScaleFont(val, false)}">${val}</td>`;
+            }
+            bodyHtml += `<td class="col-ratio" style="border: 0.8px solid #000000 !important;">&nbsp;</td><td class="col-totqty" style="border: 0.8px solid #000000 !important; font-weight:bold; color:#d35400; ${autoScaleFont(doubleCountryData.totalPcs, false)}">${doubleCountryData.totalPcs}</td></tr>`;
+        }
+        
+        for(let space=0; space<1; space++) {
+            bodyHtml += `<tr style="height: 21px !important;"><td colspan="${sizeHeaderColumnsCount + 5}" style="border-left: 0.8px solid #000000 !important; border-right: 0.8px solid #000000 !important; border-top: none !important; border-bottom: none !important; background: transparent !important;">&nbsp;</td></tr>`;
+        }
+
+        document.getElementById('plBody').innerHTML = bodyHtml;
+
+        let summaryBoxBodyHtml = "";
+        let totalCartonSummaryCount = 0;
+        const fixedCMs = [38, 35, 30, 25, 20]; fixedCMs.forEach(cm => {
+            let uniqueMasterName = `${masterBase}${cm}`;
+            let ctnCount = masterCtnGroupMap[uniqueMasterName] || 0;
+            totalCartonSummaryCount += ctnCount;
+            summaryBoxBodyHtml += `<tr><td style="border: 0.8px solid #000000 !important;">${uniqueMasterName}</td><td style="border: 0.8px solid #000000 !important;">${ctnCount} Ctn</td></tr>`;
+        });
+        document.getElementById('plTopSummaryBody').innerHTML = summaryBoxBodyHtml;
+        document.getElementById('plTopSummaryFoot').innerHTML = `<tr style="background:#e0e0e0 !important; font-weight:bold; color:#000000 !important;"><td style="border: 0.8px solid #000000 !important; font-weight:900;">Total</td><td style="border: 0.8px solid #000000 !important; font-weight:900;">${totalCartonSummaryCount} Ctn</td></tr>`;
+
+        let footerHtml = `<tr style="background:#e0e0e0 !important; color:#000000 !important;">
+            <td class="col-master" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont('S. TOTAL', true)}">S. TOTAL</td>
+            <td class="col-range" style="border: 0.8px solid #000000 !important;">&nbsp;</td>
+            <td class="col-qty" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont(sTotalCtn === 0 ? '' : sTotalCtn, true)}">${sTotalCtn === 0 ? '' : sTotalCtn}</td>`;
+        
+        sizeWiseSTotals.forEach(v => {
+            let sVal = v > 0 ? v : '';
+            footerHtml += `<td style="border: 0.8px solid #000000 !important; color:#000000 !important; ${autoScaleFont(sVal, true)}">${sVal}</td>`;
+        });
+        
+        footerHtml += `<td class="col-ratio" style="border: 0.8px solid #000000 !important;">&nbsp;</td>
+            <td class="col-totqty" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont(sTotalPcs === 0 ? '' : sTotalPcs, true)}">${sTotalPcs === 0 ? '' : sTotalPcs}</td>
+        </tr>`;
+
+        footerHtml += `<tr style="background:#e0e0e0 !important; color:#000000 !important;">
+            <td class="col-master" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont('A. TOTAL', true)}">A. TOTAL</td>
+            <td class="col-range" style="border: 0.8px solid #000000 !important;">&nbsp;</td>
+            <td class="col-qty" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont(aTotalCtn === 0 ? '' : aTotalCtn, true)}">${aTotalCtn === 0 ? '' : aTotalCtn}</td>`;
+        
+        sizeWiseATotals.forEach(v => {
+            let aVal = v > 0 ? v : '';
+            footerHtml += `<td style="border: 0.8px solid #000000 !important; color:#000000 !important; ${autoScaleFont(aVal, true)}">${aVal}</td>`;
+        });
+        
+        footerHtml += `<td class="col-ratio" style="border: 0.8px solid #000000 !important;">&nbsp;</td>
+            <td class="col-totqty" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont(aTotalPcs === 0 ? '' : aTotalPcs, true)}">${aTotalPcs === 0 ? '' : aTotalPcs}</td>
+        </tr>`;
+
+        let grandTotalCtn = sTotalCtn + aTotalCtn; 
+        let grandTotalPcs = sTotalPcs + aTotalPcs;
+        
+        footerHtml += `<tr style="background:#cccccc !important; color:#000000 !important;">
+            <td class="col-master" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont('G. TOTAL', true)}">G. TOTAL</td>
+            <td class="col-range" style="border: 0.8px solid #000000 !important;">&nbsp;</td>
+            <td class="col-qty" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont(grandTotalCtn === 0 ? '' : grandTotalCtn, true)}">${grandTotalCtn === 0 ? '' : grandTotalCtn}</td>`;
+        
+        allSizes.forEach((_, idx) => {
+            let combinedSizeTotal = (sizeWiseSTotals[idx] || 0) + (sizeWiseATotals[idx] || 0);
+            let combinedVal = combinedSizeTotal > 0 ? combinedSizeTotal : '';
+            footerHtml += `<td style="border: 0.8px solid #000000 !important; color:#000000 !important; ${autoScaleFont(combinedVal, true)}">${combinedVal}</td>`;
+        });
+        
+        footerHtml += `<td class="col-ratio" style="border: 0.8px solid #000000 !important;">&nbsp;</td>
+            <td class="col-totqty" style="color:#000000 !important; border: 0.8px solid #000000 !important; ${autoScaleFont(grandTotalPcs === 0 ? '' : grandTotalPcs, true)}">${grandTotalPcs === 0 ? '' : grandTotalPcs}</td>
+        </tr>`;
+
+        document.getElementById('plFootPDF').innerHTML = footerHtml;
+
+        html2pdf().set({ 
+            margin: [0.20, 0.20, 0.20, 0.20], 
+            filename: finalFileName, 
+            image: { type: 'jpeg', quality: 1.0 },
+            html2canvas: { 
+                scale: 3, 
+                dpi: 300, 
+                letterRendering: true, 
+                useCORS: true, 
+                scrollY: 0,
+                width: 795
+            }, 
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait', compress: true } 
+        }).from(area).save().then(() => { area.style.display = 'none'; });
+    }
+
+    function genDistPDF(rowType, perCtnVal, ctnCount, sizeWiseSTotals, sizeWiseATotals, allSizes) {
+        let html = "", assortArr = document.getElementById('assortSizeInput').value.split('.');
+        allSizes.forEach((sName, idx) => {
+            let displayCell = ""; 
+            if(rowType === 'assort') {
+                if(sName && assortArr.includes(sName)) { displayCell = "01"; }
+            } else if(rowType === (idx + 1).toString()) { displayCell = (perCtnVal === 0) ? "" : perCtnVal; }
+            html += `<td style="border: 0.8px solid #000000 !important; ${autoScaleFont(displayCell, false)}">${displayCell || ''}</td>`;
+        });
+        return html;
+    }
+
+    function saveAsPDF() { 
+        let ordNo = document.getElementById('p_order').value || "Order";
+        const topBtns = document.getElementById('modalTopButtons');
+        const btmBtns = document.getElementById('modalBottomButtons');
+        
+        topBtns.classList.add('hidden-print-element');
+        btmBtns.classList.add('hidden-print-element');
+
+        html2pdf().set({ 
+            margin: [0.3, 0.3, 0.3, 0.3], 
+            filename: `Summary_${ordNo}.pdf`, 
+            image: { type: 'jpeg', quality: 1.0 },
+            html2canvas: { scale: 3, dpi: 300, scrollY: 0, useCORS: true }, 
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } 
+        }).from(document.getElementById('captureArea')).save().then(() => {
+            topBtns.classList.remove('hidden-print-element');
+            btmBtns.classList.remove('hidden-print-element');
+        }); 
+    }
+
+    function refreshAllData() {
+        document.querySelectorAll('input:not([readonly])').forEach(i => i.value = '');
+        document.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+        document.querySelectorAll('.lockable').forEach(i => { i.value = ''; i.readOnly = false; i.classList.remove('locked'); });
+        const matContainer = document.getElementById('materialInputs');
+        matContainer.innerHTML = `<div class="material-row"><select class="mat-name clearable" style="width: 180px;"><option value="">Select Material</option><option>Poly Bag</option><option>Tissue Paper</option><option>Master Poly</option><option>Super Dry</option><option>Carebag/Paperbag</option><option>Assort Banderole</option></select><input type="text" class="mat-weight clearable" placeholder="Weight" style="width: 100px;" onblur="formatWeight(this)"><button class="mat-btn" style="background: #27ae60;" onclick="addMaterialRow()">+</button></div>`;
+        isSummaryGenerated = false; 
+        mixedCartonData = null;
+        mixedCartonData2 = null;
+        doubleCountryData = null;
+        calculateFileWeights();
+    }
+
+    function resetHeader() { ['p_order', 'p_style', 'p_color', 'p_ord_qty', 'p_ship_qty', 'p_excess', 'p_country', 'p_unit', 'p_shipping_mode'].forEach(id => document.getElementById(id).value = ''); }
+    function closeModal() { document.getElementById('summaryPopup').style.display = 'none'; }
+    function resetAssort() { document.getElementById('assortSizeInput').value=''; document.getElementById('assortQtyInput').value=''; }
+    function resetOnlyOrderQty() { document.querySelectorAll('.order-input').forEach(i => i.value = ''); }
+    function cancelEdit() { processSummary(); }
+</script>
+</body>
+</html>
